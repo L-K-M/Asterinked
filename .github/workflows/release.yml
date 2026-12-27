@@ -33,7 +33,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: gradle/actions/wrapper-validation@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
@@ -43,7 +43,7 @@ jobs:
       # No SDK install step: the ubuntu runner image ships the Android SDK,
       # and AGP resolves compileSdk android-37.0 against it (paired with
       # android.suppressUnsupportedCompileSdk in gradle.properties).
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # The committed versionName at the tagged commit is the source of truth;
       # the tag only names the Release. Same sed pattern scripts/release.sh's
@@ -74,6 +74,17 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/$APK"
           (cd dist && sha256sum "$APK" > "$APK.sha256")
 
+      # The published APK must carry its third-party notices, including the
+      # fonts and data files PDFBox-Android ships (android-notices.toml). scan
+      # downloads jars and AARs the restored Gradle cache lacks.
+      - name: Check third-party notices in the APK
+        run: |
+          APK="dist/asterinked-${GITHUB_REF_NAME}-android-universal.apk"
+          python3 -I scripts/android_notices.py check "$APK" --config android-notices.toml
+          python3 -I scripts/android_notices.py scan "$APK" --config android-notices.toml \
+            --fetch-from https://dl.google.com/dl/android/maven2 \
+            --fetch-from https://repo.maven.apache.org/maven2
+
       - name: Upload verified release artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
@@ -97,7 +108,7 @@ jobs:
           path: dist
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           name: Asterinked ${{ github.ref_name }}
           generate_release_notes: true

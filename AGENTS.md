@@ -50,6 +50,10 @@ The adaptive icon's foreground webp files are generated; regenerate them from
   and terminate after queued writes and close. `EditorWorkerLifetimeTest` drives
   two production sessions with controlled rendering and real draft storage.
 
+If a restored draft has ink for a page outside the PDF page tree, export and
+share must fail before writing the destination. Leave the draft recoverable.
+An empty stroke list carries no ink and does not block export.
+
 ## Toolchain quirks — don't "fix" these
 
 - `compileSdkVersion("android-37.0")` (string form) is deliberately paired
@@ -192,6 +196,31 @@ CI uses Gradle's build cache, so `testDebugUnitTest` can come back
 `FROM-CACHE` without running. The PDFium fixtures are declared outputs of
 that task in `app/build.gradle.kts`, which makes a cache hit restore them;
 keep that declaration in step with the fixture path.
+
+## Licensing
+
+- Asterinked's own code is Unlicense (`LICENSE`). CI checks that the README
+  License section names it and says where the third-party notices ship.
+- Before adding a dependency or a bundled file (fonts, icons, data), confirm
+  its license allows redistribution in the APK.
+- The AboutLibraries plugin builds `res/raw/aboutlibraries.json` (shown by
+  `LicensesActivity`) from the resolved graph plus `app/config/`, offline and
+  strict: a license outside the allow-list fails the build. CI and the release
+  workflow run `scripts/android_notices.py check` and `scan` on every APK
+  that leaves CI; `android-notices.toml` ties each PDFBox-Android asset to its
+  entry and lists components that must appear. When they fail, add the missing
+  text with `scripts/android_notices.py stub` from the upstream file at the
+  shipped version and record that source in `--reason`; never type a license
+  text from memory. A version bump of PDFBox-Android, Bouncy Castle or Kotlin
+  needs its texts in `app/config/` checked against the new release.
+- The plugin silently skips a dependency whose POM it cannot resolve, as
+  happens with `--offline` and a cache filled by other builds; `require` in
+  `android-notices.toml` catches that, so generate the definitions
+  (`./gradlew :app:prepareLibraryDefinitionsRelease`) online.
+- `scan` reads jars and AARs from the Gradle cache. setup-gradle restores
+  metadata without every artifact (Kotlin Multiplatform AndroidX modules go
+  missing), so CI passes `--fetch-from` for Google's Maven and Maven Central;
+  add any repository the build gains.
 
 ## Releasing
 
