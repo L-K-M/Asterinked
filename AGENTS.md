@@ -50,6 +50,10 @@ The adaptive icon's foreground webp files are generated; regenerate them from
   and terminate after queued writes and close. `EditorWorkerLifetimeTest` drives
   two production sessions with controlled rendering and real draft storage.
 
+If a restored draft has ink for a page outside the PDF page tree, export and
+share must fail before writing the destination. Leave the draft recoverable.
+An empty stroke list carries no ink and does not block export.
+
 ## Toolchain quirks — don't "fix" these
 
 - `compileSdkVersion("android-37.0")` (string form) is deliberately paired

@@ -105,9 +105,12 @@ internal class PdfEngine(private val scratchDirectory: File) {
 
     fun export(source: File, destination: File, ink: Map<Int, List<InkStroke>>) {
         load(source).use { document ->
+            // A restored draft can name a page outside the imported PDF.
+            // Count real pages as inspect() does, ignoring empty ink entries.
+            val pages = document.pages.toList()
             for ((index, strokes) in ink) {
                 if (strokes.isEmpty()) continue
-                val page = document.getPage(index)
+                val page = pages.getOrNull(index) ?: throw DocumentException(DocumentProblem.EXPORT_FAILED)
                 val crop = page.cropBox
                 val spec = PageSpec(crop.lowerLeftX, crop.lowerLeftY, crop.width, crop.height, page.rotation)
                 // Reset inherited graphics state; append keeps original text and artwork intact.

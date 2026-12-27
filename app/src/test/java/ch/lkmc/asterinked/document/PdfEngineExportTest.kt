@@ -131,6 +131,30 @@ class PdfEngineExportTest {
     // ---------- tests ----------
 
     @Test
+    fun `reject ink outside the page tree before writing any output`() {
+        val source = sourcePdf()
+        val mark = listOf(stroke(12f, 34f, 20f, 40f))
+        for (badPage in listOf(-1, 1)) {
+            val out = tmp("missing-page")
+            try {
+                engine.export(source, out, mapOf(0 to mark, badPage to mark))
+                throw AssertionError("Expected export failure for page $badPage")
+            } catch (error: DocumentException) {
+                assertEquals(DocumentProblem.EXPORT_FAILED, error.problem)
+            }
+            assertTrue(!out.exists())
+        }
+    }
+
+    @Test
+    fun `empty ink on a missing page does not block valid notes`() {
+        val out = tmp("empty-page")
+        val mark = listOf(stroke(12f, 34f, 20f, 40f))
+        engine.export(sourcePdf(), out, mapOf(0 to mark, 1 to emptyList()))
+        assertTrue(strokeOps(contentsOf(out, 0)) > 0)
+    }
+
+    @Test
     fun export_preservesTextAndAddsVectorStroke() {
         val source = sourcePdf()
         val dest = tmp("out")
