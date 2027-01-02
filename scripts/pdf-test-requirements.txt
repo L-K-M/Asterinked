@@ -1,2 +1,2 @@
-pypdfium2==5.16.0
+pypdfium2==5.16.1
 pillow==13.0.0
